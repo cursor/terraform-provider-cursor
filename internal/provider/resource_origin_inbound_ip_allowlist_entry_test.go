@@ -481,6 +481,9 @@ func TestOriginInboundIPAllowlistSchemas(t *testing.T) {
 		t.Fatal("allowlist.enabled must update in place")
 	}
 	for name, sch := range map[string]schema.Schema{"entry": entry, "allowlist": allowlist} {
+		if sch.DeprecationMessage == "" {
+			t.Fatalf("%s schema must carry a DeprecationMessage", name)
+		}
 		protection := sch.Attributes["deletion_protection"].(schema.BoolAttribute)
 		if !protection.Optional || !protection.Computed || protection.Default == nil {
 			t.Fatalf("%s.deletion_protection must be optional and default to true, like origin_repo_ruleset", name)

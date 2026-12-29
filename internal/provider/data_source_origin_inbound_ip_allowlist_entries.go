@@ -38,7 +38,8 @@ func (d *originInboundIPAllowlistEntriesDataSource) Metadata(_ context.Context, 
 
 func (d *originInboundIPAllowlistEntriesDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: fmt.Sprintf("Lists the entries on an Origin namespace's inbound IP allowlist, oldest first, whether the namespace enforces it, and whether it trusts IP addresses declared by installed apps. A namespace lists at most %d entries. Uses the provider auth token.", maxOriginInboundIPAllowlistEntries),
+		DeprecationMessage: originInboundIPAllowlistDataSourceDeprecationMessage,
+		Description:        fmt.Sprintf("Deprecated: %s\n\nLists the entries on an Origin namespace's inbound IP allowlist, oldest first, whether the namespace enforces it, and whether it trusts IP addresses declared by installed apps. A namespace lists at most %d entries. Uses the provider auth token.", originInboundIPAllowlistDataSourceDeprecationMessage, maxOriginInboundIPAllowlistEntries),
 		Attributes: map[string]schema.Attribute{
 			"namespace": schema.StringAttribute{
 				Required:    true,

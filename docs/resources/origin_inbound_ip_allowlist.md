@@ -3,10 +3,13 @@
 page_title: "cursor_origin_inbound_ip_allowlist Resource - cursor"
 subcategory: ""
 description: |-
+  Deprecated: Origin inbound IP allowlists have been unified with Cursor team ingress IP allowlists. Manage ingress IP allowlists via the Team Admin API (/settings/ip-allowlist) or the upcoming Cursor team ingress IP allowlist resource instead. This resource remains available so existing Terraform state can refresh and destroy cleanly, and will be removed in a future release.
   Manages whether an Origin namespace enforces its inbound IP allowlist. While enforced and at least one entry is enabled, git over SSH and HTTPS, the API, and file downloads on the namespace's repositories accept requests only from listed addresses. Origin does not reject every change that excludes the caller's own address, so add a cursor_origin_inbound_ip_allowlist_entry, or an entry in cursor_origin_inbound_ip_allowlist_entries, that admits the address Terraform calls from and reference it with depends_on; that also orders destroy so enforcement stops before the entries are removed. Allowlists are available on team namespaces that have the feature enabled. One resource per namespace. Destroying it stops enforcement; deletion_protection defaults to true, so Terraform will not destroy or replace it until that is set to false and applied.
 ---
 
 # cursor_origin_inbound_ip_allowlist (Resource)
+
+Deprecated: Origin inbound IP allowlists have been unified with Cursor team ingress IP allowlists. Manage ingress IP allowlists via the Team Admin API (/settings/ip-allowlist) or the upcoming Cursor team ingress IP allowlist resource instead. This resource remains available so existing Terraform state can refresh and destroy cleanly, and will be removed in a future release.
 
 Manages whether an Origin namespace enforces its inbound IP allowlist. While enforced and at least one entry is enabled, git over SSH and HTTPS, the API, and file downloads on the namespace's repositories accept requests only from listed addresses. Origin does not reject every change that excludes the caller's own address, so add a cursor_origin_inbound_ip_allowlist_entry, or an entry in cursor_origin_inbound_ip_allowlist_entries, that admits the address Terraform calls from and reference it with depends_on; that also orders destroy so enforcement stops before the entries are removed. Allowlists are available on team namespaces that have the feature enabled. One resource per namespace. Destroying it stops enforcement; deletion_protection defaults to true, so Terraform will not destroy or replace it until that is set to false and applied.
 

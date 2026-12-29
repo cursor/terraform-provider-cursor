@@ -2,10 +2,13 @@
 page_title: "cursor_origin_inbound_ip_allowlist_entries Resource - cursor"
 subcategory: ""
 description: |-
+  Deprecated: Origin inbound IP allowlists have been unified with Cursor team ingress IP allowlists. Manage ingress IP allowlists via the Team Admin API (/settings/ip-allowlist) or the upcoming Cursor team ingress IP allowlist resource instead. This resource remains available so existing Terraform state can refresh and destroy cleanly, and will be removed in a future release.
   Manages the complete set of entries on an Origin namespace's inbound IP allowlist with one ReplaceInboundIpAllowlistEntries call per create, update, or destroy, however many entries change. Entries not listed here are removed. Do not use this resource together with cursor_origin_inbound_ip_allowlist_entry for the same namespace; the two will overwrite each other's changes. Whether the list is enforced stays with cursor_origin_inbound_ip_allowlist. A namespace lists at most 1000 entries and cannot list the same cidr spelling twice. Origin rejects a set that would exclude the caller's own address from an enforced list, so keep an entry that admits the address Terraform calls from. Updates send the etag from the last read, so Origin rejects the replace if the entries changed since then. deletion_protection defaults to true, so Terraform will not remove every entry or move them to another namespace until that is set to false and applied.
 ---
 
 # cursor_origin_inbound_ip_allowlist_entries (Resource)
+
+Deprecated: Origin inbound IP allowlists have been unified with Cursor team ingress IP allowlists. Manage ingress IP allowlists via the Team Admin API (/settings/ip-allowlist) or the upcoming Cursor team ingress IP allowlist resource instead. This resource remains available so existing Terraform state can refresh and destroy cleanly, and will be removed in a future release.
 
 Manages the complete set of entries on an Origin namespace's inbound IP allowlist with one ReplaceInboundIpAllowlistEntries call per create, update, or destroy, however many entries change. Entries not listed here are removed. Do not use this resource together with cursor_origin_inbound_ip_allowlist_entry for the same namespace; the two will overwrite each other's changes. Whether the list is enforced stays with cursor_origin_inbound_ip_allowlist. A namespace lists at most 1000 entries and cannot list the same cidr spelling twice. Origin rejects a set that would exclude the caller's own address from an enforced list, so keep an entry that admits the address Terraform calls from. Updates send the etag from the last read, so Origin rejects the replace if the entries changed since then. deletion_protection defaults to true, so Terraform will not remove every entry or move them to another namespace until that is set to false and applied.
 
@@ -61,6 +64,8 @@ resource "cursor_origin_inbound_ip_allowlist" "acme" {
 ```
 
 ## Migrating from cursor_origin_inbound_ip_allowlist_entry
+
+!> **Deprecated:** Both `cursor_origin_inbound_ip_allowlist_entry` and `cursor_origin_inbound_ip_allowlist_entries` are deprecated. Origin inbound IP allowlists have been unified with Cursor team ingress IP allowlists; manage ingress IP allowlists via the Team Admin API (`/settings/ip-allowlist`) or the upcoming Cursor team ingress IP allowlist resource instead.
 
 Remove the per-entry resources from state without deleting the entries, then import the namespace into this resource. With Terraform 1.7 or later, use `removed` and `import` blocks and list the same entries in `entry` blocks:
 

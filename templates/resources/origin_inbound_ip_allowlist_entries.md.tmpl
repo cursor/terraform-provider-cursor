@@ -21,6 +21,8 @@ Updates send the `etag` from the last read. If the entries changed since then, O
 
 ## Migrating from cursor_origin_inbound_ip_allowlist_entry
 
+!> **Deprecated:** Both `cursor_origin_inbound_ip_allowlist_entry` and `cursor_origin_inbound_ip_allowlist_entries` are deprecated. Origin inbound IP allowlists have been unified with Cursor team ingress IP allowlists; manage ingress IP allowlists via the Team Admin API (`/settings/ip-allowlist`) or the upcoming Cursor team ingress IP allowlist resource instead.
+
 Remove the per-entry resources from state without deleting the entries, then import the namespace into this resource. With Terraform 1.7 or later, use `removed` and `import` blocks and list the same entries in `entry` blocks:
 
 {{ tffile "examples/resources/cursor_origin_inbound_ip_allowlist_entries/migrate.tf" }}

@@ -9,6 +9,11 @@ import (
 	"strings"
 )
 
+const (
+	originInboundIPAllowlistResourceDeprecationMessage   = "Origin inbound IP allowlists have been unified with Cursor team ingress IP allowlists. Manage ingress IP allowlists via the Team Admin API (/settings/ip-allowlist) or the upcoming Cursor team ingress IP allowlist resource instead. This resource remains available so existing Terraform state can refresh and destroy cleanly, and will be removed in a future release."
+	originInboundIPAllowlistDataSourceDeprecationMessage = "Origin inbound IP allowlists have been unified with Cursor team ingress IP allowlists. Read ingress IP allowlists via the Team Admin API (/settings/ip-allowlist) or the upcoming Cursor team ingress IP allowlist resource instead. This data source remains available for existing configurations and will be removed in a future release."
+)
+
 type originInboundIPAllowlist struct {
 	Enabled             bool                            `json:"enabled"`
 	Entries             []originInboundIPAllowlistEntry `json:"entries"`

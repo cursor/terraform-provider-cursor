@@ -3,10 +3,13 @@
 page_title: "cursor_origin_inbound_ip_allowlist_entries Data Source - cursor"
 subcategory: ""
 description: |-
+  Deprecated: Origin inbound IP allowlists have been unified with Cursor team ingress IP allowlists. Read ingress IP allowlists via the Team Admin API (/settings/ip-allowlist) or the upcoming Cursor team ingress IP allowlist resource instead. This data source remains available for existing configurations and will be removed in a future release.
   Lists the entries on an Origin namespace's inbound IP allowlist, oldest first, whether the namespace enforces it, and whether it trusts IP addresses declared by installed apps. A namespace lists at most 1000 entries. Uses the provider auth token.
 ---
 
 # cursor_origin_inbound_ip_allowlist_entries (Data Source)
+
+Deprecated: Origin inbound IP allowlists have been unified with Cursor team ingress IP allowlists. Read ingress IP allowlists via the Team Admin API (/settings/ip-allowlist) or the upcoming Cursor team ingress IP allowlist resource instead. This data source remains available for existing configurations and will be removed in a future release.
 
 Lists the entries on an Origin namespace's inbound IP allowlist, oldest first, whether the namespace enforces it, and whether it trusts IP addresses declared by installed apps. A namespace lists at most 1000 entries. Uses the provider auth token.
 

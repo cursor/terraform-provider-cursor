@@ -3,10 +3,13 @@
 page_title: "cursor_origin_inbound_ip_allowlist_entry Resource - cursor"
 subcategory: ""
 description: |-
+  Deprecated: Origin inbound IP allowlists have been unified with Cursor team ingress IP allowlists. Manage ingress IP allowlists via the Team Admin API (/settings/ip-allowlist) or the upcoming Cursor team ingress IP allowlist resource instead. This resource remains available so existing Terraform state can refresh and destroy cleanly, and will be removed in a future release.
   Manages one entry on an Origin namespace's inbound IP allowlist. While cursor_origin_inbound_ip_allowlist enforces the list and at least one entry is enabled, only the addresses of enabled entries can reach the namespace's repositories. Changing cidr, description, or enabled updates the entry in place and keeps its ID. A namespace lists at most 1000 entries and cannot list the same cidr spelling twice. Do not use this resource for a namespace whose entries are managed by cursor_origin_inbound_ip_allowlist_entries, which removes any entry it does not list. While the list is enforced, Origin can reject a change or removal that would exclude the caller's own address, but it does not check every caller, so keep an entry that admits the address Terraform calls from. deletion_protection defaults to true, so Terraform will not remove or replace the entry until that is set to false and applied.
 ---
 
 # cursor_origin_inbound_ip_allowlist_entry (Resource)
+
+Deprecated: Origin inbound IP allowlists have been unified with Cursor team ingress IP allowlists. Manage ingress IP allowlists via the Team Admin API (/settings/ip-allowlist) or the upcoming Cursor team ingress IP allowlist resource instead. This resource remains available so existing Terraform state can refresh and destroy cleanly, and will be removed in a future release.
 
 Manages one entry on an Origin namespace's inbound IP allowlist. While cursor_origin_inbound_ip_allowlist enforces the list and at least one entry is enabled, only the addresses of enabled entries can reach the namespace's repositories. Changing cidr, description, or enabled updates the entry in place and keeps its ID. A namespace lists at most 1000 entries and cannot list the same cidr spelling twice. Do not use this resource for a namespace whose entries are managed by cursor_origin_inbound_ip_allowlist_entries, which removes any entry it does not list. While the list is enforced, Origin can reject a change or removal that would exclude the caller's own address, but it does not check every caller, so keep an entry that admits the address Terraform calls from. deletion_protection defaults to true, so Terraform will not remove or replace the entry until that is set to false and applied.
 

@@ -18,6 +18,11 @@ func TestOriginInboundIPAllowlistEntriesDataSourceRead(t *testing.T) {
 	mock.setTrustAppDeclaredIPs("acme", true)
 
 	ds := &originInboundIPAllowlistEntriesDataSource{client: mock.client()}
+	schemaResp := &datasource.SchemaResponse{}
+	ds.Schema(context.Background(), datasource.SchemaRequest{}, schemaResp)
+	if schemaResp.Schema.DeprecationMessage == "" {
+		t.Fatal("data source schema must carry a DeprecationMessage")
+	}
 	state, resp := readInboundAllowlistDataSource(t, ds, "acme")
 	if resp.Diagnostics.HasError() {
 		t.Fatalf("read diagnostics: %v", resp.Diagnostics)

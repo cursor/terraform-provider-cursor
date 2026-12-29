@@ -570,6 +570,9 @@ func TestOriginInboundIPAllowlistEntriesSchema(t *testing.T) {
 	if diags := sch.ValidateImplementation(ctx); diags.HasError() {
 		t.Fatalf("schema implementation: %v", diags)
 	}
+	if sch.DeprecationMessage == "" {
+		t.Fatal("schema must carry a DeprecationMessage")
+	}
 	if len(sch.Attributes["namespace"].(schema.StringAttribute).PlanModifiers) != 1 {
 		t.Fatal("namespace must require replace")
 	}
