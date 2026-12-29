@@ -360,6 +360,10 @@ func validateInboundIPAllowlistDescription(value types.String) error {
 }
 
 func validateInboundIPAllowlistCIDR(value types.String) error {
+	return validateIPAllowlistCIDR(value, "Origin API")
+}
+
+func validateIPAllowlistCIDR(value types.String, apiName string) error {
 	if err := requireNonEmptyUnpadded(value, "cidr"); err != nil {
 		return err
 	}
@@ -371,7 +375,7 @@ func validateInboundIPAllowlistCIDR(value types.String) error {
 		return fmt.Errorf("cidr %q must be an IPv4 or IPv6 address or CIDR range, for example 203.0.113.0/24, 203.0.113.7, or 2001:db8::/32", cidr)
 	}
 	if prefix, err := netip.ParsePrefix(cidr); err == nil && prefix.Bits() == 0 {
-		return fmt.Errorf("cidr %q covers an entire address space; the Origin API rejects /0 ranges", cidr)
+		return fmt.Errorf("cidr %q covers an entire address space; the %s rejects /0 ranges", cidr, apiName)
 	}
 	return nil
 }

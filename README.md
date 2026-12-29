@@ -23,9 +23,10 @@ terraform {
 
 Use explicit configuration or environment variables:
 
-- `CURSOR_TOKEN` - Cursor API token. Required. Raw `key_`, `crsr_`, and `grok_` API keys are exchanged for a session token automatically.
-- `CURSOR_ENDPOINT` - Cursor API base URL. Optional, defaults to `https://api2.cursor.sh`.
-- `CURSOR_TEAM_API_KEY` - Team Admin API key. Optional; needed only for Origin grants keyed by `user_email`.
+- `CURSOR_TOKEN` - Cursor API token. Required for Automations and Origin resources; optional when managing only Team Admin API resources with `CURSOR_TEAM_API_KEY`. Raw `key_`, `crsr_`, and `grok_` API keys are exchanged for a session token automatically.
+- `CURSOR_ENDPOINT` - Cursor Automations API base URL. Optional, defaults to `https://api2.cursor.sh`.
+- `CURSOR_ADMIN_ENDPOINT` - Cursor Admin API base URL. Optional, defaults to `https://api.cursor.com`.
+- `CURSOR_TEAM_API_KEY` - Team Admin API key. Required for `cursor_team_ingress_ip_allowlist` and Origin grants keyed by `user_email`.
 - `CURSOR_ORGANIZATION_API_KEY` - Organization Admin API key. Optional; needed only for Origin grants keyed by `group_name`.
 
 ```hcl
@@ -130,6 +131,22 @@ resource "cursor_origin_repo_grant" "eng" {
   repo       = "rocket"
   permission = "read"
   group_name = "Engineering"
+}
+```
+
+## Team ingress IP allowlist
+
+Manage a Cursor team's ingress IP allowlist with `cursor_team_ingress_ip_allowlist` using the Team Admin API (`GET` and `PUT /settings/ip-allowlist` on `https://api.cursor.com`, authenticated with `team_api_key` / `CURSOR_TEAM_API_KEY`). Each team has one allowlist identified by the Team Admin API key; `deletion_protection` defaults to `true` so Terraform will not reset the allowlist until `deletion_protection = false` is applied first.
+
+```hcl
+resource "cursor_team_ingress_ip_allowlist" "default" {
+  enabled = true
+  mode    = "enforce"
+
+  entry {
+    cidr        = "203.0.113.0/24"
+    description = "Corporate VPN"
+  }
 }
 ```
 

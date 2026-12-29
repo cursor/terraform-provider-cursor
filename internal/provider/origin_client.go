@@ -116,6 +116,9 @@ func (c *apiClient) originDo(ctx context.Context, method, path string, payload a
 	if c == nil || c.httpClient == nil {
 		return nil, fmt.Errorf("Origin API client is not configured")
 	}
+	if c.authHeader == "" {
+		return nil, fmt.Errorf("provider token is required for Origin API requests; set the provider token attribute or %s", envToken)
+	}
 	base := strings.TrimRight(strings.TrimSpace(c.originBase), "/")
 	if base == "" {
 		base = defaultOriginAPIBase
