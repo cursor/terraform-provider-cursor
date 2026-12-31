@@ -1,6 +1,7 @@
 package provider
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -16,11 +17,13 @@ import (
 const defaultAdminAPIBase = "https://api.cursor.com"
 
 const (
-	adminTeamMembersPath = "/teams/members"
-	adminOrgGroupsPath   = "/organizations/groups"
+	adminTeamMembersPath     = "/teams/members"
+	adminTeamIPAllowlistPath = "/settings/ip-allowlist"
+	adminOrgGroupsPath       = "/organizations/groups"
 
-	adminPageSize = 100
-	maxAdminPages = 100
+	adminPageSize        = 100
+	maxAdminPages        = 100
+	maxAdminResponseSize = 4 << 20
 
 	originUserIDPrefix  = "user_"
 	originGroupIDPrefix = "grp_"
@@ -188,6 +191,10 @@ func (c *apiClient) eachAdminPage(ctx context.Context, api, key, path string, vi
 }
 
 func (c *apiClient) adminGet(ctx context.Context, api, key, path string) ([]byte, error) {
+	return c.adminDo(ctx, api, key, http.MethodGet, path, nil, http.StatusOK)
+}
+
+func (c *apiClient) adminDo(ctx context.Context, api, key, method, path string, payload any, success ...int) ([]byte, error) {
 	if c == nil || c.httpClient == nil {
 		return nil, fmt.Errorf("%s client is not configured", api)
 	}
@@ -195,11 +202,26 @@ func (c *apiClient) adminGet(ctx context.Context, api, key, path string) ([]byte
 	if base == "" {
 		base = defaultAdminAPIBase
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+path, nil)
+	if !strings.HasPrefix(path, "/") {
+		path = "/" + path
+	}
+
+	var bodyReader io.Reader
+	if payload != nil {
+		encoded, err := json.Marshal(payload)
+		if err != nil {
+			return nil, fmt.Errorf("encoding %s request: %w", api, err)
+		}
+		bodyReader = bytes.NewReader(encoded)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, base+path, bodyReader)
 	if err != nil {
 		return nil, fmt.Errorf("building %s request: %w", api, err)
 	}
 	req.Header.Set("Accept", "application/json")
+	if payload != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
 	req.Header.Set("Authorization", basicAuthHeader(key))
 	if c.userAgent != "" {
 		req.Header.Set("User-Agent", c.userAgent)
@@ -209,18 +231,20 @@ func (c *apiClient) adminGet(ctx context.Context, api, key, path string) ([]byte
 		return nil, fmt.Errorf("calling %s: %w", api, err)
 	}
 	defer resp.Body.Close()
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxAdminResponseSize))
 	if err != nil {
 		return nil, fmt.Errorf("reading %s response: %w", api, err)
 	}
-	if resp.StatusCode != http.StatusOK {
-		apiErr := &adminAPIError{API: api, StatusCode: resp.StatusCode, Message: adminErrorMessage(body)}
-		if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-			apiErr.Message = strings.TrimSpace("API key was rejected; check it is the admin key for this " + strings.ToLower(strings.TrimSuffix(api, " Admin API")) + ". " + apiErr.Message)
+	for _, code := range success {
+		if resp.StatusCode == code {
+			return body, nil
 		}
-		return nil, apiErr
 	}
-	return body, nil
+	apiErr := &adminAPIError{API: api, StatusCode: resp.StatusCode, Message: adminErrorMessage(body)}
+	if resp.StatusCode == http.StatusUnauthorized || (resp.StatusCode == http.StatusForbidden && apiErr.Message == "") {
+		apiErr.Message = strings.TrimSpace("API key was rejected; check it is the admin key for this " + strings.ToLower(strings.TrimSuffix(api, " Admin API")) + ". " + apiErr.Message)
+	}
+	return nil, apiErr
 }
 
 func adminErrorMessage(body []byte) string {

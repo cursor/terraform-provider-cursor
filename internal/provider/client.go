@@ -30,8 +30,9 @@ type apiClient struct {
 	orgAPIKey   string
 }
 
-// Admin API keys are optional; grants need them only to resolve user_email and group_name.
+// Admin API settings are optional; Team Admin resources and grant email/group resolution use them.
 type adminKeys struct {
+	baseURL      string
 	team         string
 	organization string
 }
@@ -56,6 +57,8 @@ func newAPIClient(ctx context.Context, endpoint string, token string, version st
 	authHeader := formatAuthHeader(bearerToken)
 	if authHeader != "" {
 		interceptors = append(interceptors, authInterceptor(authHeader))
+	} else {
+		interceptors = append(interceptors, missingAuthInterceptor())
 	}
 
 	client := v1connect.NewAutomationsServiceClient(
@@ -64,13 +67,18 @@ func newAPIClient(ctx context.Context, endpoint string, token string, version st
 		connect.WithInterceptors(interceptors...),
 	)
 
+	adminBase := strings.TrimRight(strings.TrimSpace(admin.baseURL), "/")
+	if adminBase == "" {
+		adminBase = defaultAdminAPIBase
+	}
+
 	return &apiClient{
 		automations: client,
 		httpClient:  httpClient,
 		authHeader:  authHeader,
 		userAgent:   userAgentPrefix + strings.TrimSpace(version),
 		originBase:  defaultOriginAPIBase,
-		adminBase:   defaultAdminAPIBase,
+		adminBase:   adminBase,
 		teamAPIKey:  strings.TrimSpace(admin.team),
 		orgAPIKey:   strings.TrimSpace(admin.organization),
 	}, nil
@@ -154,6 +162,17 @@ func authInterceptor(value string) connect.Interceptor {
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
 			req.Header().Set("Authorization", value)
 			return next(ctx, req)
+		}
+	})
+}
+
+func missingAuthInterceptor() connect.Interceptor {
+	return connect.UnaryInterceptorFunc(func(next connect.UnaryFunc) connect.UnaryFunc {
+		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
+			return nil, connect.NewError(
+				connect.CodeUnauthenticated,
+				fmt.Errorf("provider token is required for Automations API requests; set the provider token attribute or %s", envToken),
+			)
 		}
 	})
 }

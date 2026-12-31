@@ -14,10 +14,11 @@ import (
 )
 
 const (
-	envToken      = "CURSOR_TOKEN"
-	envEndpoint   = "CURSOR_ENDPOINT"
-	envTeamAPIKey = "CURSOR_TEAM_API_KEY"
-	envOrgAPIKey  = "CURSOR_ORGANIZATION_API_KEY"
+	envToken         = "CURSOR_TOKEN"
+	envEndpoint      = "CURSOR_ENDPOINT"
+	envAdminEndpoint = "CURSOR_ADMIN_ENDPOINT"
+	envTeamAPIKey    = "CURSOR_TEAM_API_KEY"
+	envOrgAPIKey     = "CURSOR_ORGANIZATION_API_KEY"
 
 	defaultEndpoint = "https://api2.cursor.sh"
 )
@@ -29,6 +30,7 @@ type cursorProvider struct {
 type cursorProviderModel struct {
 	Token              types.String `tfsdk:"token"`
 	Endpoint           types.String `tfsdk:"endpoint"`
+	AdminEndpoint      types.String `tfsdk:"admin_endpoint"`
 	TeamAPIKey         types.String `tfsdk:"team_api_key"`
 	OrganizationAPIKey types.String `tfsdk:"organization_api_key"`
 }
@@ -46,21 +48,25 @@ func (p *cursorProvider) Metadata(_ context.Context, _ provider.MetadataRequest,
 
 func (p *cursorProvider) Schema(_ context.Context, _ provider.SchemaRequest, resp *provider.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Manage Cursor Automations, Origin repository rulesets, Origin repository and owner grants, Origin owner SSH certificate authorities, and Origin namespace inbound IP allowlists, and read Origin repositories. Automations use the Cursor Automations API over Connect RPC. Origin calls use the public Origin API and the same auth token. Grants keyed by user_email or group_name also need the Team or Organization Admin API key. Requests rejected with HTTP 429 are retried after the delay in the API's Retry-After or X-RateLimit-Reset header, or with exponential backoff; GET, PUT, and DELETE requests are also retried on HTTP 502, 503, and 504.",
+		Description: "Manage Cursor Automations, Cursor team ingress IP allowlists, Origin repository rulesets, Origin repository and owner grants, Origin owner SSH certificate authorities, and Origin namespace inbound IP allowlists, and read Origin repositories. Automations use the Cursor Automations API over Connect RPC, and Origin calls use the public Origin API with the same auth token. Team ingress IP allowlists use the Team Admin API with team_api_key (and do not require token). Grants keyed by user_email or group_name also need the Team or Organization Admin API key. Requests rejected with HTTP 429 are retried after the delay in the API's Retry-After or X-RateLimit-Reset header, or with exponential backoff; GET, PUT, and DELETE requests are also retried on HTTP 502, 503, and 504.",
 		Attributes: map[string]schema.Attribute{
 			"token": schema.StringAttribute{
 				Optional:    true,
 				Sensitive:   true,
-				Description: "Auth token for the Cursor API. Can also be set via CURSOR_TOKEN.",
+				Description: "Auth token for the Cursor Automations and Origin APIs. Required for Automations and Origin resources; optional when using only Team Admin API resources with team_api_key. Can also be set via CURSOR_TOKEN.",
 			},
 			"endpoint": schema.StringAttribute{
 				Optional:    true,
-				Description: fmt.Sprintf("Cursor API base URL. Defaults to %s. Can also be set via CURSOR_ENDPOINT.", defaultEndpoint),
+				Description: fmt.Sprintf("Cursor Automations API base URL. Defaults to %s. Can also be set via CURSOR_ENDPOINT.", defaultEndpoint),
+			},
+			"admin_endpoint": schema.StringAttribute{
+				Optional:    true,
+				Description: fmt.Sprintf("Cursor Admin API base URL used with team_api_key and organization_api_key. Defaults to %s. Can also be set via %s.", defaultAdminAPIBase, envAdminEndpoint),
 			},
 			"team_api_key": schema.StringAttribute{
 				Optional:    true,
 				Sensitive:   true,
-				Description: fmt.Sprintf("Team Admin API key, sent as HTTP Basic auth (key as username, empty password) to %s%s. Required only to resolve user_email on Origin grants. Can also be set via %s.", defaultAdminAPIBase, adminTeamMembersPath, envTeamAPIKey),
+				Description: fmt.Sprintf("Team Admin API key, sent as HTTP Basic auth (key as username, empty password) to %s (for example %s and %s). Required for cursor_team_ingress_ip_allowlist and to resolve user_email on Origin grants. Can also be set via %s.", defaultAdminAPIBase, adminTeamIPAllowlistPath, adminTeamMembersPath, envTeamAPIKey),
 			},
 			"organization_api_key": schema.StringAttribute{
 				Optional:    true,
@@ -79,10 +85,12 @@ func (p *cursorProvider) Configure(ctx context.Context, req provider.ConfigureRe
 	}
 
 	token := getStringValue(config.Token, envToken)
-	if token == "" {
+	teamAPIKey := getStringValue(config.TeamAPIKey, envTeamAPIKey)
+	orgAPIKey := getStringValue(config.OrganizationAPIKey, envOrgAPIKey)
+	if token == "" && teamAPIKey == "" && orgAPIKey == "" {
 		resp.Diagnostics.AddError(
-			"Missing Cursor API token",
-			fmt.Sprintf("Set the provider \"token\" attribute or the %s environment variable.", envToken),
+			"Missing Cursor API credentials",
+			fmt.Sprintf("Set the provider \"token\" attribute (or %s) for Automations and Origin resources, or \"team_api_key\" (or %s) for Team Admin API resources.", envToken, envTeamAPIKey),
 		)
 		return
 	}
@@ -93,9 +101,16 @@ func (p *cursorProvider) Configure(ctx context.Context, req provider.ConfigureRe
 	}
 	endpoint = strings.TrimRight(endpoint, "/")
 
+	adminEndpoint := getStringValue(config.AdminEndpoint, envAdminEndpoint)
+	if adminEndpoint == "" {
+		adminEndpoint = defaultAdminAPIBase
+	}
+	adminEndpoint = strings.TrimRight(adminEndpoint, "/")
+
 	client, err := newAPIClient(ctx, endpoint, token, p.version, adminKeys{
-		team:         getStringValue(config.TeamAPIKey, envTeamAPIKey),
-		organization: getStringValue(config.OrganizationAPIKey, envOrgAPIKey),
+		baseURL:      adminEndpoint,
+		team:         teamAPIKey,
+		organization: orgAPIKey,
 	})
 	if err != nil {
 		resp.Diagnostics.AddError("Failed to configure Cursor client", err.Error())
@@ -109,6 +124,7 @@ func (p *cursorProvider) Configure(ctx context.Context, req provider.ConfigureRe
 func (p *cursorProvider) Resources(_ context.Context) []func() resource.Resource {
 	return []func() resource.Resource{
 		NewPlatformWorkflowResource,
+		NewTeamIngressIPAllowlistResource,
 		NewOriginRepoRulesetResource,
 		NewOriginRepoGrantResource,
 		NewOriginOwnerGrantResource,
